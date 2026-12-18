@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "description": "Tight mobile WebGPU synthetic CI gate demonstrating SG201/SG202 on compact fixtures",
+  "target": "mobile-webgpu",
+  "max_splats": 100,
+  "max_vram_bytes": 49152,
+  "max_payload_bytes": 16384,
+  "max_sh_degree": 1,
+  "quat_norm_tolerance": 0.05,
+  "max_scale_aspect_ratio": 100.0,
+  "max_splat_scale_m": 10.0,
+  "max_scene_radius_m": 100.0,
+  "max_centroid_offset_m": 50.0,
+  "disallow_ascii_ply": true
+}

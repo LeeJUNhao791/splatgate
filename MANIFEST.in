@@ -1,0 +1,3 @@
+include README.md README.zh-CN.md CHANGELOG.md SECURITY.md CODE_OF_CONDUCT.md CONTRIBUTING.md LICENSE
+include examples/*.py examples/*.json examples/*.ply examples/*.spz examples/*.glb
+include docs/assets/*.gif docs/assets/*.svg docs/assets/*.txt

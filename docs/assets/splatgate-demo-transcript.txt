@@ -1,0 +1,31 @@
+=== splatgate offline 3D Gaussian Splatting WebGPU budget & health demo ===
+
+[1/4] check examples/broken-splat.ply --target mobile-webgpu --contract examples/custom-contract.json --out <new-dir> (2.68 ms)
+      Result          : FAIL (exit 1) | format=ply_ascii | splats=120 | SH-3 | payload=21.60 KiB | VRAM=98.22 KiB
+      Rule counts     : {"SG101": 1, "SG102": 1, "SG103": 1, "SG104": 1, "SG201": 1, "SG202": 1, "SG203": 1, "SG204": 1}
+      - SG101 [HIGH] (non-finite-values) — Detected 2 non-finite (NaN/Inf) value(s) across splat attributes (opacity=1, position=1).
+      - SG102 [HIGH] (invalid-quaternion) — Detected 2 non-normalized or zero-length quaternion(s) (zero=1, unnormalized=1, max |norm-1|=1.5495 > tol 0.05).
+      - SG103 [HIGH] (scale-anomalies) — Scale anomalies detected: exploded=1 (max 90.02m > 10.00m), needle/pancake=1 (max aspect 1808.0x > 100.0x), degenerate=0.
+      - SG104 [MEDIUM] (scene-bounds-anomaly) — Scene bounds/origin anomaly: bounding radius 309.74m exceeds 100.00m (possible 1000x mm-vs-m unit explosion or unclipped background floaters); centroid offset 179.72m from origin exceeds 50.00m (risks FP32/FP16 jitter in WebGPU shaders).
+      - SG201 [HIGH] (splat-count-budget) — Splat count 120 exceeds `mobile-webgpu` budget of 100 splats.
+      - SG202 [HIGH] (vram-or-payload-budget) — Memory/payload budget exceeded for `mobile-webgpu`: estimated GPU VRAM 98.22 KiB (base 7.50 KiB + SH 21.09 KiB + radix sort scratch 69.62 KiB) > 48.00 KiB; transfer payload 21.60 KiB > 16.00 KiB.
+      - SG203 [HIGH] (sh-degree-bloat) — SH degree 3 exceeds `mobile-webgpu` cap of SH-1; stripping SH-3 -> SH-1 saves 16.88 KiB GPU VRAM (17.18%) and 59.02% of static splat buffer memory.
+      - SG204 [HIGH] (pipeline-compression-misuse) — Raw uncompressed ASCII `.ply` (21.60 KiB) shipped directly for `mobile-webgpu`.
+      Reports written : report.json, report.md, report.html, budget-card.svg (create-only, zero-script CSP HTML)
+
+[2/4] check examples/mixed-misuse.glb --target mobile-webgpu (1.32 ms)
+      Result          : FAIL (exit 1) | format=glb_khr_gaussian_splatting | splat_prims=1 | pbr_prims=1 | rules={"SG102": 1, "SG203": 1, "SG204": 2}
+      - SG102 [HIGH] — Detected 1 non-normalized or zero-length quaternion(s) (zero=0, unnormalized=1, max |norm-1|=1.2000 > tol 0.05).
+      - SG203 [MEDIUM] — SH degree 2 exceeds `mobile-webgpu` cap of SH-1; stripping SH-2 -> SH-1 saves 3.75 KiB GPU VRAM (4.87%) and 37.5% of static splat buffer memory.
+      - SG204 [HIGH] — `KHR_draco_mesh_compression` is attached to `KHR_gaussian_splatting` primitive `hero_splat_mesh.primitive[0]`.
+      - SG204 [HIGH] — Lossy/KTX2 texture `splat_sh_covariance_etc1s.ktx2 (KHR_texture_basisu (KTX2/ETC1S/UASTC), image/ktx2)` is mapped onto `KHR_gaussian_splatting` primitive `hero_splat_mesh.primitive[0]`.
+
+[3/4] estimate-savings examples/broken-splat.ply --strip-sh-degree 0 (1.89 ms)
+      Current         : 120 splats | SH-3 | payload=21.60 KiB | VRAM=98.22 KiB
+      Strip SH-3->SH-0: saves 21.09 KiB total VRAM (21.48%) / 73.77% static splat GPU buffer
+      Quantize -> .spz: est. 1.46 KiB @ SH-0 (saves 20.14 KiB / 93.25% transfer)
+
+[4/4] check examples/clean-splat.spz --target mobile-webgpu (1.27 ms)
+      Result          : PASS (exit 0) | format=spz_v2 | splats=256 | SH-0 | payload=1.81 KiB | VRAM=92.00 KiB | findings=0
+
+Total offline pipeline time: 7.16 ms (synthetic offline fixtures, zero network calls, zero third-party runtime deps)

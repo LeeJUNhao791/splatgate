@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+docs/assets/*.svg text eol=lf
+docs/assets/*.txt text eol=lf
+docs/assets/*.gif binary
+examples/*.spz binary
+examples/*.glb binary
+examples/*.ply text eol=lf
