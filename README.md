@@ -1,7 +1,7 @@
 # splatgate
 
 [![CI](https://github.com/LeeJUNhao791/splatgate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LeeJUNhao791/splatgate/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/LeeJUNhao791/splatgate?include_prereleases)](https://github.com/LeeJUNhao791/splatgate/releases)
+[![Release](https://img.shields.io/github/v/release/LeeJUNhao791/splatgate)](https://github.com/LeeJUNhao791/splatgate/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **English** | [简体中文](README.zh-CN.md)
