@@ -20,7 +20,7 @@
   <!-- Header -->
   <text x="36" y="48" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">splatgate</text>
   <rect x="180" y="27" width="138" height="26" rx="13" fill="#1e293b" stroke="#334155"/>
-  <text x="249" y="44" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">v0.1.0-preview.1</text>
+  <text x="249" y="44" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">v0.2.0</text>
   <text x="36" y="76" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14">Audit .ply, .spz, and KHR_gaussian_splatting glTFs for NaNs, SH bloat, scale anomalies, and WebGPU VRAM budgets</text>
 
   <!-- Left Panel: Broken PLY + Mixed GLB -->
@@ -30,7 +30,7 @@
   <text x="52" y="170" fill="#f87171" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700">FAIL (exit 1)</text>
   <rect x="292" y="146" width="148" height="28" rx="8" fill="#7f1d1d"/>
   <text x="366" y="165" text-anchor="middle" fill="#fee2e2" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">8 rules (SG101-204)</text>
-  <text x="52" y="192" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="12">Audited PLY (2.68 ms) + GLB (1.32 ms) offline</text>
+  <text x="52" y="192" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="12">Audited PLY (3.02 ms) + GLB (2.21 ms) offline</text>
 
   <rect x="52" y="210" width="388" height="12" rx="6" fill="#1e293b"/>
   <rect x="52" y="210" width="388" height="12" rx="6" fill="url(#accentRed)"/>
@@ -50,7 +50,7 @@
   <text x="520" y="170" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700">PASS (exit 0)</text>
   <rect x="772" y="146" width="136" height="28" rx="8" fill="#065f46"/>
   <text x="840" y="165" text-anchor="middle" fill="#ecfdf5" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">0 findings</text>
-  <text x="520" y="192" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="12">256 splats | SH-0 | 1.81 KiB | 1.27 ms</text>
+  <text x="520" y="192" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="12">256 splats | SH-0 | 1.81 KiB | 1.14 ms</text>
 
   <rect x="520" y="210" width="388" height="12" rx="6" fill="#1e293b"/>
   <rect x="520" y="210" width="388" height="12" rx="6" fill="url(#accentGreen)"/>

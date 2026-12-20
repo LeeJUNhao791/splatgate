@@ -53,7 +53,12 @@ def render_report_markdown(report: dict[str, Any]) -> str:
         f"- **Target Profile**: `{safe['target']}`"
         + (f" (contract: `{safe['contract']}`)" if safe.get("contract") else ""),
         f"- **Status**: `{safe['status']}` (exit `{safe['exit_code']}`, fail-on `{safe['fail_on']}`)",
-        f"- **Elapsed**: `{safe['elapsed_ms']} ms`",
+        f"- **Elapsed**: `{safe['elapsed_ms']} ms` | **Scan Mode**: `{safe.get('scan_mode', 'full')}`"
+        + (
+            f" (sampled `{safe.get('sampled_splats', asset['num_splats']):,}` / `{asset['num_splats']:,}`, stride `{safe.get('sample_stride', 1)}`)"
+            if safe.get("scan_mode") == "fast_sampled"
+            else ""
+        ),
         f"- **Splats**: `{asset['num_splats']:,}` / `{profile['max_splats']:,}` | **SH Degree**: `SH-{asset['sh_degree']}` (cap `SH-{profile['max_sh_degree']}`)",
         f"- **Transfer Payload**: `{asset['file_human']}` / `{format_bytes(profile['max_payload_bytes'])}`",
         f"- **Estimated WebGPU VRAM**: `{vram['total_vram_human']}` / `{format_bytes(profile['max_vram_bytes'])}` "
@@ -140,6 +145,14 @@ def render_report_html(report: dict[str, Any]) -> str:
     )
 
     contract_note = f" &middot; contract={_esc(safe['contract'])}" if safe.get("contract") else ""
+    sampled_fmt = f"{int(safe.get('sampled_splats', asset['num_splats'])):,}"
+    total_fmt = f"{int(asset['num_splats']):,}"
+    scan_note = (
+        f" &middot; fast_sampled {_esc(sampled_fmt)}/{_esc(total_fmt)} "
+        f"(stride {_esc(safe.get('sample_stride', 1))})"
+        if safe.get("scan_mode") == "fast_sampled"
+        else ""
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -234,7 +247,7 @@ def render_report_html(report: dict[str, Any]) -> str:
     <div class="header">
       <div>
         <h1>splatgate WebGPU Budget &amp; Health Gate</h1>
-        <div class="mono">splatgate {_esc(safe['splatgate_version'])} &middot; asset={_esc(asset['path'])} ({_esc(asset['format_variant'])}) &middot; target={_esc(safe['target'])}{contract_note} &middot; {_esc(safe['elapsed_ms'])} ms</div>
+        <div class="mono">splatgate {_esc(safe['splatgate_version'])} &middot; asset={_esc(asset['path'])} ({_esc(asset['format_variant'])}) &middot; target={_esc(safe['target'])}{contract_note}{scan_note} &middot; {_esc(safe['elapsed_ms'])} ms</div>
       </div>
       <div class="badge">{_esc(status_label)}</div>
     </div>

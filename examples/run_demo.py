@@ -30,6 +30,7 @@ if str(SRC) not in sys.path:
 from splatgate import __version__
 from splatgate.auditor import audit_asset
 from splatgate.reporter import write_report_bundle
+from splatgate.stripper import strip_ply_file
 from splatgate.vram import estimate_savings_file
 
 
@@ -130,6 +131,7 @@ def _write_demo_gif(
     mixed_rep: dict[str, Any],
     savings_rep: dict[str, Any],
     clean_rep: dict[str, Any],
+    strip_rep: dict[str, Any] | None = None,
 ) -> None:
     """Render a crisp 15-second terminal demo GIF (1000x460, 12 frames = 15,000 ms) using Pillow."""
     from PIL import Image, ImageDraw, ImageFont
@@ -268,12 +270,39 @@ def _write_demo_gif(
             f"[PASS] splatgate check ({c_ms:.2f} ms) | spz_v2 | {c_splats} splats | SH-0 | {c_size} | exit 0",
         ),
         (c_text, False, f"  [BUDGET] splats {c_splats}/250,000 | VRAM {c_vram}/64.00 MiB | payload {c_size}/25.00 MiB"),
-        (c_text, False, "  - Zero SG1xx NaN/Inf, bad quaternions, scale explosions, or mm-vs-m bounds"),
-        (c_text, False, "  - Zero SG2xx count/VRAM/SH bloat or Draco/KTX2/ASCII-PLY pipeline misuse"),
-        (c_green, True, "$ echo $?  -> 0  (WebGPU-ready Gaussian Splat approved for shipping)"),
-        (c_muted, False, ""),
-        (c_cyan, False, "Synthetic offline fixtures | Pure Python 3.11+ stdlib | 0 deps | Exit 0 / 1 / 2"),
+        (c_text, False, "  - Zero SG1xx NaN/Inf, bad quats, scale explosions, or mm-vs-m bounds"),
     ]
+    if strip_rep is not None:
+        st_in = strip_rep["input"]
+        st_out = strip_rep["output"]
+        st_sav = strip_rep["savings"]
+        st_act = strip_rep["actions"]
+        scene3.extend(
+            [
+                (c_muted, False, ""),
+                (c_cyan, True, "$ splatgate strip broken-splat.ply --out clean.ply --sh-degree 0 \\"),
+                (c_cyan, True, "    --drop-nan --drop-zero-quat --normalize-quats --max-scale-m 10"),
+                (
+                    c_green,
+                    True,
+                    f"[STRIPPED] ({strip_rep['elapsed_ms']:.2f} ms) {st_in['num_splats']}->{st_out['num_splats']} splats | "
+                    f"SH-3->SH-0 | {st_in['human']}->{st_out['human']} (-{st_sav['pct_saved']:.1f}%)",
+                ),
+                (
+                    c_text,
+                    False,
+                    f"  dropped nan={st_act['dropped_nan']} zero_quat={st_act['dropped_zero_quat']} "
+                    f"scale={st_act['dropped_scale']} | normalized_quats={st_act['normalized_quats']}",
+                ),
+            ]
+        )
+    scene3.extend(
+        [
+            (c_muted, False, ""),
+            (c_green, True, "$ echo $?  -> 0  (WebGPU-ready asset verified / repaired)"),
+            (c_cyan, False, "Synthetic offline fixtures | Pure Python 3.11+ stdlib | 0 deps | Exit 0 / 1 / 2"),
+        ]
+    )
 
     # 12 frames totaling exactly 15,000 ms
     frame_specs: list[tuple[str, list[tuple[str, bool, str]], int, float]] = [
@@ -285,10 +314,10 @@ def _write_demo_gif(
         ("2/3 Mixed GLB + Savings", scene2[:2], 800, 0.64),
         ("2/3 Mixed GLB + Savings", scene2[:6], 1100, 0.72),
         ("2/3 Mixed GLB + Savings", scene2, 2100, 0.80),
-        ("3/3 Verifying Clean SPZ", scene3[:1], 700, 0.86),
-        ("3/3 Verifying Clean SPZ", scene3[:4], 900, 0.92),
-        ("3/3 Verifying Clean SPZ", scene3[:6], 900, 0.96),
-        ("3/3 Verifying Clean SPZ", scene3, 2000, 1.00),
+        ("3/3 Verify SPZ & Strip", scene3[:1], 700, 0.86),
+        ("3/3 Verify SPZ & Strip", scene3[:4], 900, 0.92),
+        ("3/3 Verify SPZ & Strip", scene3[:7], 900, 0.96),
+        ("3/3 Verify SPZ & Strip", scene3, 2000, 1.00),
     ]
 
     frames: list[Image.Image] = []
@@ -372,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
         assert expected_rules == triggered, f"Rule mismatch: missing={expected_rules - triggered}"
 
         emit(
-            f"[1/4] check examples/broken-splat.ply --target mobile-webgpu --contract examples/custom-contract.json "
+            f"[1/5] check examples/broken-splat.ply --target mobile-webgpu --contract examples/custom-contract.json "
             f"--out <new-dir> ({broken_rep['elapsed_ms']:.2f} ms)"
         )
         emit(
@@ -392,7 +421,7 @@ def main(argv: list[str] | None = None) -> int:
     mixed_rep = audit_asset(mixed_glb, target="mobile-webgpu")
     assert mixed_rep["exit_code"] == 1, f"Expected mixed GLB fail, got {mixed_rep}"
     assert {"SG102", "SG203", "SG204"}.issubset(set(mixed_rep["summary"]["counts_by_rule"].keys()))
-    emit(f"[2/4] check examples/mixed-misuse.glb --target mobile-webgpu ({mixed_rep['elapsed_ms']:.2f} ms)")
+    emit(f"[2/5] check examples/mixed-misuse.glb --target mobile-webgpu ({mixed_rep['elapsed_ms']:.2f} ms)")
     emit(
         f"      Result          : FAIL (exit {mixed_rep['exit_code']}) | format={mixed_rep['asset']['format_variant']} | "
         f"splat_prims={mixed_rep['asset']['metadata']['gltf_splat_primitives']} | "
@@ -408,7 +437,7 @@ def main(argv: list[str] | None = None) -> int:
     assert savings_rep["exit_code"] == 0 and savings_rep["read_only"] is True
     cur = savings_rep["current"]
     proj = savings_rep["projected"]
-    emit(f"[3/4] estimate-savings examples/broken-splat.ply --strip-sh-degree 0 ({savings_rep['elapsed_ms']:.2f} ms)")
+    emit(f"[3/5] estimate-savings examples/broken-splat.ply --strip-sh-degree 0 ({savings_rep['elapsed_ms']:.2f} ms)")
     emit(
         f"      Current         : {cur['num_splats']} splats | SH-{cur['sh_degree']} | "
         f"payload={cur['payload_human']} | VRAM={cur['total_vram_human']}"
@@ -425,14 +454,51 @@ def main(argv: list[str] | None = None) -> int:
     # 4. Clean SPZ v2 -> exit 0
     clean_rep = audit_asset(clean_spz, target="mobile-webgpu")
     assert clean_rep["exit_code"] == 0 and clean_rep["summary"]["finding_count"] == 0
-    emit(f"[4/4] check examples/clean-splat.spz --target mobile-webgpu ({clean_rep['elapsed_ms']:.2f} ms)")
+    emit(f"[4/5] check examples/clean-splat.spz --target mobile-webgpu ({clean_rep['elapsed_ms']:.2f} ms)")
     emit(
         f"      Result          : PASS (exit {clean_rep['exit_code']}) | format={clean_rep['asset']['format_variant']} | "
         f"splats={clean_rep['asset']['num_splats']} | SH-{clean_rep['asset']['sh_degree']} | "
         f"payload={clean_rep['asset']['file_human']} | VRAM={clean_rep['vram']['total_vram_human']} | findings=0"
     )
 
-    total_ms = broken_rep["elapsed_ms"] + mixed_rep["elapsed_ms"] + savings_rep["elapsed_ms"] + clean_rep["elapsed_ms"]
+    # 5. Strip & repair broken ASCII PLY -> clean compact binary LE PLY (exit 0)
+    with tempfile.TemporaryDirectory(prefix="splatgate_strip_demo_") as tmp_strip:
+        stripped_out = Path(tmp_strip) / "clean-stripped.ply"
+        strip_rep = strip_ply_file(
+            broken_ply,
+            stripped_out,
+            sh_degree=0,
+            drop_nan=True,
+            drop_zero_quat=True,
+            normalize_quats=True,
+            max_scale_m=10.0,
+        )
+        assert strip_rep["exit_code"] == 0
+        st_in = strip_rep["input"]
+        st_out = strip_rep["output"]
+        st_sav = strip_rep["savings"]
+        st_act = strip_rep["actions"]
+        emit(
+            f"\n[5/5] strip examples/broken-splat.ply --out <new.ply> --sh-degree 0 --drop-nan "
+            f"--drop-zero-quat --normalize-quats --max-scale-m 10 ({strip_rep['elapsed_ms']:.2f} ms)"
+        )
+        emit(
+            f"      Result          : STRIPPED (exit 0) | {st_in['num_splats']} -> {st_out['num_splats']} splats | "
+            f"SH-{st_in['sh_degree']} -> SH-{st_out['sh_degree']} | {st_in['human']} -> {st_out['human']} "
+            f"(saved {st_sav['bytes_saved_human']} / {st_sav['pct_saved']}%)"
+        )
+        emit(
+            f"      Actions         : dropped nan={st_act['dropped_nan']}, zero_quat={st_act['dropped_zero_quat']}, "
+            f"scale={st_act['dropped_scale']}; normalized_quats={st_act['normalized_quats']}"
+        )
+
+    total_ms = (
+        broken_rep["elapsed_ms"]
+        + mixed_rep["elapsed_ms"]
+        + savings_rep["elapsed_ms"]
+        + clean_rep["elapsed_ms"]
+        + strip_rep["elapsed_ms"]
+    )
     emit(
         f"\nTotal offline pipeline time: {total_ms:.2f} ms "
         "(synthetic offline fixtures, zero network calls, zero third-party runtime deps)"
@@ -447,7 +513,7 @@ def main(argv: list[str] | None = None) -> int:
         (assets_dir / "splatgate-demo.svg").write_text(
             _build_svg(broken_rep, mixed_rep, savings_rep, clean_rep), encoding="utf-8", newline="\n"
         )
-        _write_demo_gif(assets_dir / "splatgate-demo.gif", broken_rep, mixed_rep, savings_rep, clean_rep)
+        _write_demo_gif(assets_dir / "splatgate-demo.gif", broken_rep, mixed_rep, savings_rep, clean_rep, strip_rep)
         print(f"\n[ASSETS] Refreshed transcript, SVG, and GIF in {assets_dir.as_posix()}/")
 
     return 0

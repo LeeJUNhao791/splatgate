@@ -13,6 +13,11 @@ from splatgate.parsers.spz import parse_spz_bytes
 from splatgate.safety import DEFAULT_MAX_FILE_BYTES, format_display_path, read_bytes_bounded
 
 SUPPORTED_EXTENSIONS: tuple[str, ...] = (".ply", ".spz", ".glb", ".gltf")
+_KNOWN_UNSUPPORTED_HINTS: dict[str, str] = {
+    ".splat": "Raw headerless antimatter15 `.splat` (32 B/splat) has no magic header; convert to `.ply`, `.spz`, or KHR_gaussian_splatting `.glb` to audit safely without false parses.",
+    ".ksplat": "GaussianSplats3D `.ksplat` is not parsed directly in splatgate 0.2.0; export or convert to `.ply`, `.spz`, or KHR_gaussian_splatting `.glb`.",
+    ".sog": "PlayCanvas `.sog` (Spatially Ordered Gaussians) is not parsed directly in splatgate 0.2.0; export or convert to `.ply`, `.spz`, or KHR_gaussian_splatting `.glb`.",
+}
 
 
 def parse_asset(
@@ -20,6 +25,7 @@ def parse_asset(
     *,
     profile: BudgetProfile,
     max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
+    fast_sample_cap: int | None = None,
 ) -> ParsedAsset:
     """Safely read and parse a `.ply`, `.spz`, `.glb`, or `.gltf` 3DGS asset."""
     path, data = read_bytes_bounded(raw_path, max_bytes=max_file_bytes, label="input asset")
@@ -27,9 +33,19 @@ def parse_asset(
     ext = path.suffix.lower()
 
     if ext == ".ply":
-        return parse_ply_bytes(data, display_path=display, profile=profile)
+        return parse_ply_bytes(
+            data,
+            display_path=display,
+            profile=profile,
+            fast_sample_cap=fast_sample_cap,
+        )
     if ext == ".spz":
-        return parse_spz_bytes(data, display_path=display, profile=profile)
+        return parse_spz_bytes(
+            data,
+            display_path=display,
+            profile=profile,
+            fast_sample_cap=fast_sample_cap,
+        )
     if ext == ".glb":
         return parse_gltf_or_glb(
             data,
@@ -48,6 +64,10 @@ def parse_asset(
             profile=profile,
             max_file_bytes=max_file_bytes,
         )
+
+    hint = _KNOWN_UNSUPPORTED_HINTS.get(ext)
+    if hint:
+        raise UnableError("E_UNSUPPORTED_FORMAT", f"Unsupported 3DGS extension `{ext}` for {display}. {hint}")
 
     raise UnableError(
         "E_UNSUPPORTED_FORMAT",

@@ -40,7 +40,7 @@ _TYPE_COMPONENTS: dict[str, int] = {
     "MAT4": 16,
 }
 
-_SH_ATTR_RE = re.compile(r"^(?:KHR_gaussian_splatting:|_)?SH_DEGREE_([0-3])_COEF_(\d+)$")
+_SH_ATTR_RE = re.compile(r"^(?:KHR_gaussian_splatting:|_)?SH_DEGREE_([0-4])_COEF_(\d+)$")
 _SPLAT_TEX_NAME_RE = re.compile(r"(?i)(?:^|[^a-z])(?:sh|spherical.?harm|cov|covariance|splat|gaussian|scale|rot)")
 _LOSSY_MIME_OR_EXT = ("image/ktx2", "image/basis", "image/jpeg", "image/webp", ".ktx2", ".basis", ".jpg", ".jpeg", ".webp")
 

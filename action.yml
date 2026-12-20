@@ -1,0 +1,101 @@
+name: "splatgate 3DGS WebGPU Gate"
+description: "Audit .ply, .spz, and KHR_gaussian_splatting glTF/GLB assets for NaNs, SH bloat, scale anomalies, and WebGPU VRAM budgets with zero third-party deps."
+author: "LeeJUNhao791"
+
+inputs:
+  path:
+    description: "Path to a .ply, .spz, .glb, or .gltf 3D Gaussian Splatting asset."
+    required: true
+  target:
+    description: "Built-in WebGPU target profile (mobile-webgpu, xr-standalone, or desktop-webgpu)."
+    required: false
+    default: "mobile-webgpu"
+  contract:
+    description: "Optional JSON contract file overriding profile thresholds."
+    required: false
+    default: ""
+  fail-on:
+    description: "Minimum severity triggering exit code 1 (high, medium, or low)."
+    required: false
+    default: "medium"
+  fast:
+    description: "Enable deterministic stride sampling (--fast) for large .ply/.spz assets."
+    required: false
+    default: "false"
+  report-dir:
+    description: "Optional brand-new create-only directory for JSON, Markdown, CSP HTML, and SVG reports."
+    required: false
+    default: ""
+  python-version:
+    description: "Python version to use (>=3.11)."
+    required: false
+    default: "3.11"
+
+outputs:
+  exit-code:
+    description: "Three-state CLI exit code (0=pass, 1=fail, 2=unable)."
+    value: ${{ steps.run-gate.outputs.exit_code }}
+  status:
+    description: "Audit outcome string (pass, fail, or unable)."
+    value: ${{ steps.run-gate.outputs.status }}
+  report-dir:
+    description: "Report directory path if requested."
+    value: ${{ inputs.report-dir }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Run splatgate check
+      id: run-gate
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}/src
+        SG_PATH: ${{ inputs.path }}
+        SG_TARGET: ${{ inputs.target }}
+        SG_CONTRACT: ${{ inputs.contract }}
+        SG_FAIL_ON: ${{ inputs.fail-on }}
+        SG_FAST: ${{ inputs.fast }}
+        SG_REPORT_DIR: ${{ inputs.report-dir }}
+      run: |
+        args=(check "$SG_PATH" --target "$SG_TARGET" --fail-on "$SG_FAIL_ON")
+        if [ -n "$SG_CONTRACT" ]; then
+          args+=(--contract "$SG_CONTRACT")
+        fi
+        if [ "$SG_FAST" = "true" ]; then
+          args+=(--fast)
+        fi
+        if [ -n "$SG_REPORT_DIR" ]; then
+          args+=(--out "$SG_REPORT_DIR")
+        fi
+        tmp_out="$(mktemp)"
+        set +e
+        python -B -m splatgate "${args[@]}" 2>&1 | tee "$tmp_out"
+        rc=${PIPESTATUS[0]}
+        set -e
+        echo "exit_code=$rc" >> "$GITHUB_OUTPUT"
+        if [ "$rc" -eq 0 ]; then
+          echo "status=pass" >> "$GITHUB_OUTPUT"
+        elif [ "$rc" -eq 1 ]; then
+          echo "status=fail" >> "$GITHUB_OUTPUT"
+        else
+          echo "status=unable" >> "$GITHUB_OUTPUT"
+        fi
+        if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+          if [ -n "$SG_REPORT_DIR" ] && [ -f "$SG_REPORT_DIR/report.md" ]; then
+            cat "$SG_REPORT_DIR/report.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### splatgate check (exit $rc)"
+              echo '```text'
+              cat "$tmp_out"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+        fi
+        rm -f "$tmp_out"
+        exit "$rc"

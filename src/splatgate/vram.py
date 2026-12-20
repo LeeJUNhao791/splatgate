@@ -20,6 +20,7 @@ BASE_SPLAT_GPU_BYTES = 64
 #   double-buffered depth keys (8B) + double-buffered indices (8B) + 2D projected conic/color/center (32B) = 48 B/splat
 RADIX_SORT_PER_SPLAT_BYTES = 48
 RADIX_HISTOGRAM_MIN_BYTES = 64 * 1024  # 64 KiB minimum workgroup prefix-sum buffer
+# Conservative empirical gzip ratio for SPZ v1-v3 payload projections (not a hard guarantee).
 SPZ_GZIP_CONSERVATIVE_RATIO = 0.65
 
 
@@ -67,8 +68,8 @@ def estimate_binary_ply_bytes(num_splats: int, sh_degree: int) -> int:
 
 def compute_asset_savings(asset: ParsedAsset, *, strip_sh_degree: int = 0) -> dict[str, Any]:
     """Compute deterministic VRAM and transfer payload savings for a parsed 3DGS asset."""
-    if strip_sh_degree not in (0, 1, 2):
-        raise UnableError("E_INVALID_ARGS", f"--strip-sh-degree must be 0, 1, or 2 (got {strip_sh_degree}).")
+    if strip_sh_degree not in (0, 1, 2, 3):
+        raise UnableError("E_INVALID_ARGS", f"--strip-sh-degree must be 0, 1, 2, or 3 (got {strip_sh_degree}).")
 
     n = asset.num_splats
     cur_sh = asset.sh_degree

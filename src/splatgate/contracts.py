@@ -164,8 +164,8 @@ def load_profile(target: str = "mobile-webgpu", contract_path: Path | str | None
 
     if "max_sh_degree" in doc:
         sh = doc["max_sh_degree"]
-        if isinstance(sh, bool) or not isinstance(sh, int) or sh not in (0, 1, 2, 3):
-            raise UnableError("E_INVALID_CONTRACT", "Contract field `max_sh_degree` must be 0, 1, 2, or 3.")
+        if isinstance(sh, bool) or not isinstance(sh, int) or sh not in (0, 1, 2, 3, 4):
+            raise UnableError("E_INVALID_CONTRACT", "Contract field `max_sh_degree` must be 0, 1, 2, 3, or 4.")
         updates["max_sh_degree"] = sh
 
     for flt_key in (

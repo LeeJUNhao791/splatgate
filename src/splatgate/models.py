@@ -9,8 +9,8 @@ from typing import Any
 from splatgate.contracts import BudgetProfile
 
 SAMPLE_LIMIT = 8
-SH_REST_FLOATS_BY_DEGREE: dict[int, int] = {0: 0, 1: 9, 2: 24, 3: 45}
-SH_REST_COEFFS_PER_CHANNEL: dict[int, int] = {0: 0, 1: 3, 2: 8, 3: 15}
+SH_REST_FLOATS_BY_DEGREE: dict[int, int] = {0: 0, 1: 9, 2: 24, 3: 45, 4: 72}
+SH_REST_COEFFS_PER_CHANNEL: dict[int, int] = {0: 0, 1: 3, 2: 8, 3: 15, 4: 24}
 
 
 @dataclass
@@ -124,6 +124,9 @@ class ParsedAsset:
     health: GeometryHealthStats
     pipeline_misuses: list[PipelineMisuse] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
+    scan_mode: str = "full"  # "full" | "fast_sampled"
+    sampled_splats: int = 0
+    sample_stride: int = 1
 
 
 class SplatAccumulator:

@@ -1,6 +1,6 @@
 === splatgate offline 3D Gaussian Splatting WebGPU budget & health demo ===
 
-[1/4] check examples/broken-splat.ply --target mobile-webgpu --contract examples/custom-contract.json --out <new-dir> (2.68 ms)
+[1/5] check examples/broken-splat.ply --target mobile-webgpu --contract examples/custom-contract.json --out <new-dir> (3.02 ms)
       Result          : FAIL (exit 1) | format=ply_ascii | splats=120 | SH-3 | payload=21.60 KiB | VRAM=98.22 KiB
       Rule counts     : {"SG101": 1, "SG102": 1, "SG103": 1, "SG104": 1, "SG201": 1, "SG202": 1, "SG203": 1, "SG204": 1}
       - SG101 [HIGH] (non-finite-values) — Detected 2 non-finite (NaN/Inf) value(s) across splat attributes (opacity=1, position=1).
@@ -13,19 +13,23 @@
       - SG204 [HIGH] (pipeline-compression-misuse) — Raw uncompressed ASCII `.ply` (21.60 KiB) shipped directly for `mobile-webgpu`.
       Reports written : report.json, report.md, report.html, budget-card.svg (create-only, zero-script CSP HTML)
 
-[2/4] check examples/mixed-misuse.glb --target mobile-webgpu (1.32 ms)
+[2/5] check examples/mixed-misuse.glb --target mobile-webgpu (2.21 ms)
       Result          : FAIL (exit 1) | format=glb_khr_gaussian_splatting | splat_prims=1 | pbr_prims=1 | rules={"SG102": 1, "SG203": 1, "SG204": 2}
       - SG102 [HIGH] — Detected 1 non-normalized or zero-length quaternion(s) (zero=0, unnormalized=1, max |norm-1|=1.2000 > tol 0.05).
       - SG203 [MEDIUM] — SH degree 2 exceeds `mobile-webgpu` cap of SH-1; stripping SH-2 -> SH-1 saves 3.75 KiB GPU VRAM (4.87%) and 37.5% of static splat buffer memory.
       - SG204 [HIGH] — `KHR_draco_mesh_compression` is attached to `KHR_gaussian_splatting` primitive `hero_splat_mesh.primitive[0]`.
       - SG204 [HIGH] — Lossy/KTX2 texture `splat_sh_covariance_etc1s.ktx2 (KHR_texture_basisu (KTX2/ETC1S/UASTC), image/ktx2)` is mapped onto `KHR_gaussian_splatting` primitive `hero_splat_mesh.primitive[0]`.
 
-[3/4] estimate-savings examples/broken-splat.ply --strip-sh-degree 0 (1.89 ms)
+[3/5] estimate-savings examples/broken-splat.ply --strip-sh-degree 0 (1.76 ms)
       Current         : 120 splats | SH-3 | payload=21.60 KiB | VRAM=98.22 KiB
       Strip SH-3->SH-0: saves 21.09 KiB total VRAM (21.48%) / 73.77% static splat GPU buffer
       Quantize -> .spz: est. 1.46 KiB @ SH-0 (saves 20.14 KiB / 93.25% transfer)
 
-[4/4] check examples/clean-splat.spz --target mobile-webgpu (1.27 ms)
+[4/5] check examples/clean-splat.spz --target mobile-webgpu (1.14 ms)
       Result          : PASS (exit 0) | format=spz_v2 | splats=256 | SH-0 | payload=1.81 KiB | VRAM=92.00 KiB | findings=0
 
-Total offline pipeline time: 7.16 ms (synthetic offline fixtures, zero network calls, zero third-party runtime deps)
+[5/5] strip examples/broken-splat.ply --out <new.ply> --sh-degree 0 --drop-nan --drop-zero-quat --normalize-quats --max-scale-m 10 (3.14 ms)
+      Result          : STRIPPED (exit 0) | 120 -> 116 splats | SH-3 -> SH-0 | 21.60 KiB -> 6.69 KiB (saved 14.90 KiB / 69.0%)
+      Actions         : dropped nan=2, zero_quat=1, scale=1; normalized_quats=1
+
+Total offline pipeline time: 11.27 ms (synthetic offline fixtures, zero network calls, zero third-party runtime deps)

@@ -16,6 +16,7 @@ from splatgate.safety import DEFAULT_MAX_FILE_BYTES, format_display_path, redact
 from splatgate.vram import compute_asset_savings, estimate_vram_breakdown, format_bytes
 
 SEVERITY_RANK: dict[str, int] = {"low": 1, "medium": 2, "high": 3}
+DEFAULT_FAST_SAMPLE_CAP = 20_000
 
 
 def evaluate_rules(asset: ParsedAsset, profile: BudgetProfile) -> tuple[list[Finding], dict[str, int]]:
@@ -320,14 +321,23 @@ def audit_asset(
     contract_path: str | Path | None = None,
     fail_on: str = "medium",
     max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
+    fast: bool = False,
+    sample_cap: int = DEFAULT_FAST_SAMPLE_CAP,
 ) -> dict[str, Any]:
     """Run a complete deterministic 3DGS audit and return a redacted structured report dict."""
     if fail_on not in SEVERITY_RANK:
         raise UnableError("E_INVALID_ARGS", f"Invalid --fail-on value `{fail_on}`; expected high, medium, or low.")
+    if fast and sample_cap <= 0:
+        raise UnableError("E_INVALID_ARGS", "--sample-cap must be a positive integer.")
 
     t0 = time.perf_counter()
     profile = load_profile(target=target, contract_path=contract_path)
-    asset = parse_asset(asset_path, profile=profile, max_file_bytes=max_file_bytes)
+    asset = parse_asset(
+        asset_path,
+        profile=profile,
+        max_file_bytes=max_file_bytes,
+        fast_sample_cap=sample_cap if fast else None,
+    )
     findings, vram = evaluate_rules(asset, profile)
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
@@ -343,6 +353,7 @@ def audit_asset(
         counts_by_severity[f.severity] = counts_by_severity.get(f.severity, 0) + 1
 
     savings_sh0 = compute_asset_savings(asset, strip_sh_degree=0)["projected"]
+    sampled_splats = asset.sampled_splats if asset.sampled_splats > 0 else asset.num_splats
 
     report: dict[str, Any] = {
         "splatgate_version": __version__,
@@ -352,6 +363,9 @@ def audit_asset(
         "target": profile.target,
         "contract": format_display_path(contract_path) if contract_path is not None else None,
         "fail_on": fail_on,
+        "scan_mode": asset.scan_mode,
+        "sampled_splats": sampled_splats,
+        "sample_stride": asset.sample_stride,
         "elapsed_ms": elapsed_ms,
         "asset": {
             "path": asset.display_path,

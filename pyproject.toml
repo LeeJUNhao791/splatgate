@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splatgate"
-version = "0.1.0rc1"
-description = "Don't ship 200MB NaN-exploded Gaussian Splats to mobile WebGPU: audit .ply, .spz, and KHR_gaussian_splatting glTFs for SH bloat, scale anomalies, and VRAM budgets in 50ms."
+version = "0.2.0"
+description = "Audit .ply, .spz (v1-v3 + v4 header/TOC), and KHR_gaussian_splatting glTFs for NaNs, SH bloat, scale anomalies, and WebGPU VRAM budgets — plus one-command .ply stripping."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
