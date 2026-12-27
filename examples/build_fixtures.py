@@ -8,6 +8,10 @@ Generates purely synthetic offline fixtures (< 60 KB each) in `examples/`:
   - `mixed-misuse.glb`    : Mixed PBR + KHR_gaussian_splatting GLB (64 splats, SH-2) with
                             Draco & KTX2/ETC1S pipeline misuse and bad quaternion
   - `custom-contract.json`: Tight CI budget contract exercising SG201 & SG202 on compact assets
+  - `hero-splat-raw.ply`  : Binary LE SH-3 PLY (160 splats) with NaN, zero/unnorm quats & floater
+                            for `pack-glb` -> round-trip `check` & `hybrid-budget` demos
+  - `prop-1000x.glb`      : Synthetic PBR GLB prop with 1000x mm-vs-m node scale & 1024x1024 PNG
+  - `prop-aligned.glb`    : Synthetic PBR GLB prop aligned in meters with 512x512 PNG
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ import json
 import math
 from pathlib import Path
 import struct
+import zlib
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
@@ -354,14 +359,236 @@ def build_custom_contract(path: Path) -> None:
     path.write_text(json.dumps(contract, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def _make_solid_png(width: int, height: int, rgba: tuple[int, int, int, int] = (96, 165, 250, 255)) -> bytes:
+    """Create a deterministic valid RGBA8 PNG using pure Python stdlib (zlib + struct)."""
+    def chunk(ctype: bytes, payload: bytes) -> bytes:
+        crc = zlib.crc32(ctype + payload) & 0xFFFFFFFF
+        return struct.pack(">I", len(payload)) + ctype + payload + struct.pack(">I", crc)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    row = b"\x00" + bytes(rgba) * width
+    raw = row * height
+    idat = zlib.compress(raw, level=9)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+
+
+def build_hero_splat_raw_ply(path: Path, count: int = 160) -> None:
+    """Write a compact binary LE SH-3 PLY (meter-scale) with repairable NaN/quat/floater faults for `pack-glb`."""
+    header = [
+        "ply",
+        "format binary_little_endian 1.0",
+        "comment Synthetic offline 3DGS fixture for splatgate v0.3.0 pack-glb & hybrid-budget",
+        f"element vertex {count}",
+        "property float x",
+        "property float y",
+        "property float z",
+        "property float f_dc_0",
+        "property float f_dc_1",
+        "property float f_dc_2",
+    ]
+    for i in range(45):
+        header.append(f"property float f_rest_{i}")
+    header.extend(
+        [
+            "property float opacity",
+            "property float scale_0",
+            "property float scale_1",
+            "property float scale_2",
+            "property float rot_0",
+            "property float rot_1",
+            "property float rot_2",
+            "property float rot_3",
+            "end_header",
+        ]
+    )
+    row_struct = struct.Struct("<" + "f" * (14 + 45))
+    body = bytearray()
+    f_rest_vals = tuple(0.005 * ((k % 5) - 2) for k in range(45))
+
+    for i in range(count):
+        px, py, pz = _fibonacci_sphere_point(i, count, radius=0.85)
+        x, y, z = px, py + 0.85, pz
+        dc0, dc1, dc2 = 0.35, 0.55, 0.72
+        opacity = 1.8
+        s0, s1, s2 = -3.85, -3.85, -3.85  # ~0.021 m isotropic splats
+        r0, r1, r2, r3 = 1.0, 0.0, 0.0, 0.0
+
+        if i == 4:
+            x = float("nan")
+        elif i == 11:
+            opacity = float("inf")
+        elif i == 19:
+            r0, r1, r2, r3 = 0.0, 0.0, 0.0, 0.0
+        elif i in (27, 41):
+            r0, r1, r2, r3 = 2.0, 0.5, 0.0, 0.0  # unnormalized quat
+        elif i == 53:
+            s0, s1, s2 = 3.8, 3.8, 3.8  # exploded 44.7m floater
+
+        row = (x, y, z, dc0, dc1, dc2) + f_rest_vals + (opacity, s0, s1, s2, r0, r1, r2, r3)
+        body.extend(row_struct.pack(*row))
+
+    path.write_bytes(("\n".join(header) + "\n").encode("ascii") + bytes(body))
+
+
+def build_pbr_prop_glb(
+    path: Path,
+    *,
+    name: str,
+    half_extents: tuple[float, float, float],
+    y_min: float,
+    node_scale: tuple[float, float, float],
+    tex_size: int,
+    rgba: tuple[int, int, int, int],
+) -> None:
+    """Build a compact valid PBR glTF 2.0 `.glb` cube prop with embedded PNG texture and node scale."""
+    hx, hy, hz = half_extents
+    y0 = y_min
+    y1 = y_min + 2.0 * hy
+    # 8 cube corners + 12 triangles (36 indices)
+    verts = [
+        (-hx, y0, -hz), (hx, y0, -hz), (hx, y1, -hz), (-hx, y1, -hz),
+        (-hx, y0, hz), (hx, y0, hz), (hx, y1, hz), (-hx, y1, hz),
+    ]
+    indices = [
+        0, 1, 2, 0, 2, 3,  # back
+        4, 6, 5, 4, 7, 6,  # front
+        0, 4, 5, 0, 5, 1,  # bottom
+        3, 2, 6, 3, 6, 7,  # top
+        1, 5, 6, 1, 6, 2,  # right
+        0, 3, 7, 0, 7, 4,  # left
+    ]
+    pos_bytes = b"".join(struct.pack("<3f", *v) for v in verts)
+    idx_bytes = b"".join(struct.pack("<H", idx) for idx in indices)
+    png_bytes = _make_solid_png(tex_size, tex_size, rgba=rgba)
+
+    bin_parts: list[bytes] = []
+    buffer_views: list[dict[str, int]] = []
+
+    def append_bv(raw: bytes) -> int:
+        offset = sum(len(p) for p in bin_parts)
+        padded = _pad4(raw, b"\x00")
+        bin_parts.append(padded)
+        bv_idx = len(buffer_views)
+        buffer_views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(raw)})
+        return bv_idx
+
+    bv_pos = append_bv(pos_bytes)
+    bv_idx = append_bv(idx_bytes)
+    bv_png = append_bv(png_bytes)
+    bin_blob = b"".join(bin_parts)
+
+    doc = {
+        "asset": {"version": "2.0", "generator": "splatgate-synthetic-fixture"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [
+            {
+                "name": name,
+                "mesh": 0,
+                "scale": [node_scale[0], node_scale[1], node_scale[2]],
+            }
+        ],
+        "images": [
+            {
+                "name": f"{name}_albedo.png",
+                "mimeType": "image/png",
+                "bufferView": bv_png,
+            }
+        ],
+        "textures": [{"name": f"{name}_albedo", "source": 0}],
+        "materials": [
+            {
+                "name": f"{name}_mat",
+                "pbrMetallicRoughness": {
+                    "baseColorTexture": {"index": 0},
+                    "metallicFactor": 0.1,
+                    "roughnessFactor": 0.7,
+                },
+            }
+        ],
+        "meshes": [
+            {
+                "name": f"{name}_mesh",
+                "primitives": [
+                    {
+                        "mode": 4,
+                        "material": 0,
+                        "attributes": {"POSITION": 0},
+                        "indices": 1,
+                    }
+                ],
+            }
+        ],
+        "accessors": [
+            {
+                "bufferView": bv_pos,
+                "componentType": 5126,
+                "count": len(verts),
+                "type": "VEC3",
+                "min": [-hx, y0, -hz],
+                "max": [hx, y1, hz],
+            },
+            {
+                "bufferView": bv_idx,
+                "componentType": 5123,
+                "count": len(indices),
+                "type": "SCALAR",
+                "min": [0],
+                "max": [7],
+            },
+        ],
+        "bufferViews": buffer_views,
+        "buffers": [{"byteLength": len(bin_blob)}],
+    }
+
+    json_bytes = _pad4(json.dumps(doc, separators=(",", ":")).encode("utf-8"), b" ")
+    bin_padded = _pad4(bin_blob, b"\x00")
+    total_len = 12 + 8 + len(json_bytes) + 8 + len(bin_padded)
+    glb = (
+        struct.pack("<4sII", b"glTF", 2, total_len)
+        + struct.pack("<II", len(json_bytes), 0x4E4F534A)
+        + json_bytes
+        + struct.pack("<II", len(bin_padded), 0x004E4942)
+        + bin_padded
+    )
+    path.write_bytes(glb)
+
+
 def main() -> int:
     EXAMPLES.mkdir(parents=True, exist_ok=True)
     build_broken_ply(EXAMPLES / "broken-splat.ply")
     build_clean_spz(EXAMPLES / "clean-splat.spz")
     build_mixed_misuse_glb(EXAMPLES / "mixed-misuse.glb")
     build_custom_contract(EXAMPLES / "custom-contract.json")
+    build_hero_splat_raw_ply(EXAMPLES / "hero-splat-raw.ply")
+    build_pbr_prop_glb(
+        EXAMPLES / "prop-1000x.glb",
+        name="prop_1000x_mm_export",
+        half_extents=(0.85, 0.85, 0.85),
+        y_min=0.0,
+        node_scale=(1000.0, 1000.0, 1000.0),
+        tex_size=1024,
+        rgba=(248, 113, 113, 255),
+    )
+    build_pbr_prop_glb(
+        EXAMPLES / "prop-aligned.glb",
+        name="prop_aligned_meters",
+        half_extents=(0.5, 0.5, 0.5),
+        y_min=0.0,
+        node_scale=(1.0, 1.0, 1.0),
+        tex_size=512,
+        rgba=(52, 211, 153, 255),
+    )
 
-    for name in ("broken-splat.ply", "clean-splat.spz", "mixed-misuse.glb", "custom-contract.json"):
+    for name in (
+        "broken-splat.ply",
+        "clean-splat.spz",
+        "mixed-misuse.glb",
+        "custom-contract.json",
+        "hero-splat-raw.ply",
+        "prop-1000x.glb",
+        "prop-aligned.glb",
+    ):
         p = EXAMPLES / name
         print(f"[BUILT] examples/{name} ({p.stat().st_size:,} bytes)")
     return 0

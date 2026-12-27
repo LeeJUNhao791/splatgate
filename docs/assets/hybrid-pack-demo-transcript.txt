@@ -1,0 +1,26 @@
+=== splatgate v0.3.0 offline pack-glb & hybrid-budget demo ===
+
+[1/5] pack-glb examples/hero-splat-raw.ply --out <new.glb> --sh-degree 0 --drop-nan --drop-zero-quat --normalize-quats --max-scale-m 10 (3.41 ms)
+      Result          : PACKED (exit 0) | binary_little_endian -> glb_khr_gaussian_splatting | 160 -> 156 splats | SH-3 -> SH-0
+      Size & Actions  : 38.40 KiB -> 9.90 KiB (saved 28.50 KiB / 74.21%) | dropped nan=2, zero_quat=1, scale=1; normalized_quats=2
+      glTF Bounds     : POSITION min=[-0.846169, 0.0, -0.841358] max=[0.843489, 1.7, 0.843953] | extensionsUsed=['KHR_gaussian_splatting']
+
+[2/5] check <packed.glb> --target mobile-webgpu (20.66 ms)
+      Result          : PASS (exit 0) | format=glb_khr_gaussian_splatting | splats=156 | SH-0 | VRAM=81.06 KiB | findings=0
+
+[3/5] hybrid-budget <packed.glb> --pbr examples/prop-1000x.glb --profile mobile-webgpu-128m --out <new-dir> (3.46 ms)
+      Result          : FAIL (exit 1) | rules={"SG302": 1} | hybrid_vram=5.41 MiB (splat 81.06 KiB + pbr_mesh 168 B + pbr_tex 5.33 MiB)
+      Parity          : splat_diag=2.93m vs pbr_diag=2944.49m | scale_ratio=1004.9x (cap 25.0x)
+      - SG302 [HIGH] — Hybrid physical scale / coordinate-frame mismatch: PBR GLB diagonal (2944.49m) is 1004.9x larger than Splat cloud (2.93m) > max ratio 25.0x (likely 1000x mm-vs-m unit mismatch).
+      Reports written : report.json, report.md, report.html, hybrid-budget-card.svg (create-only, zero-script CSP HTML)
+
+[4/5] hybrid-budget examples/mixed-misuse.glb --pbr examples/prop-1000x.glb --max-total-vram-mib 4.0 (3.17 ms)
+      Result          : FAIL (exit 1) | rules={"SG301": 1, "SG302": 1, "SG303": 1}
+      - SG301 [HIGH] — Hybrid WebGPU VRAM/storage budget exceeded for `mobile-webgpu-128m`: combined hybrid VRAM 5.41 MiB (splat 0.08 + PBR mesh 0.00 + PBR textures 5.33 MiB) exceeds 4.00 MiB.
+      - SG302 [HIGH] — Hybrid physical scale / coordinate-frame mismatch: PBR GLB diagonal (2944.49m) is 1072.7x larger than Splat cloud (2.74m) > max ratio 25.0x (likely 1000x mm-vs-m unit mismatch).
+      - SG303 [MEDIUM] — Splat `glb` has 1 `KHR_gaussian_splatting` primitive(s) missing required `POSITION` accessor `min`/`max` bounds.
+
+[5/5] hybrid-budget <packed.glb> --pbr examples/prop-aligned.glb --profile mobile-webgpu-128m (2.94 ms)
+      Result          : PASS (exit 0) | hybrid_vram=1.41 MiB/256 MiB (splat 81.06 KiB + pbr_mesh 168 B + pbr_tex 1.33 MiB) | scale_ratio=1.69x | findings=0
+
+Total offline v0.3.0 pipeline time: 33.64 ms (synthetic offline fixtures, zero network calls, zero third-party runtime deps)

@@ -442,6 +442,7 @@ def parse_gltf_or_glb(
     used_embedded_spz = False
     total_decompressed = len(data) + external_bytes
     flagged_tex_indices: set[int] = set()
+    missing_position_bounds_locs: list[str] = []
 
     for m_idx, mesh in enumerate(meshes):
         if not isinstance(mesh, dict):
@@ -545,6 +546,20 @@ def parse_gltf_or_glb(
             point_count = int(pos_acc_def.get("count", 0))
             if point_count <= 0:
                 raise UnableError("E_CORRUPT_GLTF", f"Splat primitive `{loc}` declares 0 positions.")
+
+            # Track whether uncompressed KHR_gaussian_splatting POSITION accessor declares valid min/max bounds
+            raw_min = pos_acc_def.get("min")
+            raw_max = pos_acc_def.get("max")
+            has_valid_bounds = (
+                isinstance(raw_min, list)
+                and len(raw_min) == 3
+                and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)) for v in raw_min)
+                and isinstance(raw_max, list)
+                and len(raw_max) == 3
+                and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)) for v in raw_max)
+            )
+            if not has_valid_bounds:
+                missing_position_bounds_locs.append(loc)
 
             # Determine SH degree from attribute keys
             sh_attr_indices: list[tuple[int, int]] = []
@@ -678,5 +693,7 @@ def parse_gltf_or_glb(
             "gltf_splat_primitives": splat_prims,
             "gltf_pbr_primitives": pbr_prims,
             "embedded_spz": used_embedded_spz,
+            "missing_position_bounds_count": len(missing_position_bounds_locs),
+            "missing_position_bounds_locations": missing_position_bounds_locs,
         },
     )

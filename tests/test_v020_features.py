@@ -119,8 +119,9 @@ def _make_ply_binary(
 
 
 class TestV020Features(unittest.TestCase):
-    def test_version_is_020(self) -> None:
-        self.assertEqual(__version__, "0.2.0")
+    def test_version_is_at_least_020(self) -> None:
+        parts = tuple(int(p) for p in __version__.split(".")[:3])
+        self.assertGreaterEqual(parts, (0, 2, 0))
 
     def test_pure_stdlib_imports_only(self) -> None:
         stdlib = set(sys.stdlib_module_names)
@@ -365,7 +366,9 @@ class TestV020Features(unittest.TestCase):
         self.assertIn("python -B -m splatgate", action)
         self.assertIn("GITHUB_STEP_SUMMARY", action)
         self.assertIn("mktemp", action)
-        self.assertNotIn("cadabra", action.lower())
+        home_user = Path.home().name.lower()
+        if len(home_user) >= 3:
+            self.assertNotIn(home_user, action.lower())
 
 
 if __name__ == "__main__":

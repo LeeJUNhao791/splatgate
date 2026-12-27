@@ -311,18 +311,26 @@ def create_output_dir(raw_path: str | Path) -> Path:
     return path
 
 
-def write_create_only_file(path: Path, content: str) -> Path:
-    """Write a brand-new UTF-8 file safely; refuses existing files and symlinks."""
-    check_not_symlink(path, label="output file")
-    check_safe_parent(path, label="output file")
+def write_create_only_bytes(path: Path, payload: bytes, *, label: str = "output file") -> Path:
+    """Atomically create a brand-new binary file; refuses traversal, symlinks, or existing paths."""
+    check_not_symlink(path, label=label)
+    check_safe_parent(path, label=label)
 
     if os.path.lexists(path):
         raise UnableError(
             "E_OUTPUT_EXISTS",
-            f"Refusing to overwrite existing output file: {format_display_path(path)}",
+            f"Refusing to overwrite existing {label}: {format_display_path(path)}",
         )
 
-    payload = content.encode("utf-8")
+    if not path.parent.exists():
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise UnableError(
+                "E_OUTPUT_CREATE_FAILED",
+                f"Failed to create parent directory {format_display_path(path.parent)}: {exc}",
+            ) from exc
+
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     if hasattr(os, "O_BINARY"):
         flags |= os.O_BINARY
@@ -331,7 +339,7 @@ def write_create_only_file(path: Path, content: str) -> Path:
     except FileExistsError as exc:
         raise UnableError(
             "E_OUTPUT_EXISTS",
-            f"Refusing to overwrite existing output file: {format_display_path(path)}",
+            f"Refusing to overwrite existing {label}: {format_display_path(path)}",
         ) from exc
     except OSError as exc:
         raise UnableError(
@@ -349,3 +357,8 @@ def write_create_only_file(path: Path, content: str) -> Path:
         ) from exc
 
     return path
+
+
+def write_create_only_file(path: Path, content: str) -> Path:
+    """Write a brand-new UTF-8 file safely; refuses existing files and symlinks."""
+    return write_create_only_bytes(path, content.encode("utf-8"), label="output file")

@@ -2,6 +2,29 @@
 
 All notable changes to `splatgate` are documented in this file.
 
+## [v0.3.0] - 2026-12-27
+
+### Added
+- **`splatgate pack-glb <input.ply> --out <new.glb>` (create-only `KHR_gaussian_splatting` glTF 2.0 `.glb` packer)**: pure Python 3.11+ stdlib (`struct`, `json`, `math`) with zero third-party runtime dependencies. Reads ASCII, binary little-endian, or binary big-endian `.ply` splats, optionally strips channel-major higher-order SH degrees (`--sh-degree 0..3`), drops NaNs/Infs (`--drop-nan`), drops zero-length quaternions (`--drop-zero-quat`), normalizes rotations (`--normalize-quats`), and filters scale floaters (`--max-scale-m`), then writes a valid 4-byte aligned binary `.glb` (`0x46546C67` v2, JSON chunk `0x4E4F534A` padded with `0x20`, BIN chunk `0x004E4942` padded with `0x00`):
+  - Declares `"extensionsUsed": ["KHR_gaussian_splatting"]` and `"extensionsRequired": ["KHR_gaussian_splatting"]`.
+  - Emits a single `POINTS` (`mode: 0`) mesh primitive with float32-exact `POSITION` `min`/`max` bounds for frustum culling, `KHR_gaussian_splatting:ROTATION` (`VEC4`, `(x, y, z, w)`), `KHR_gaussian_splatting:SCALE` (`VEC3`, positive linear scale), `KHR_gaussian_splatting:OPACITY` (`SCALAR`, linear `[0, 1]`), `KHR_gaussian_splatting:SH_DEGREE_0_COEF_0` (`VEC3`), and channel-major unpacked `KHR_gaussian_splatting:SH_DEGREE_<d>_COEF_<k>` (`VEC3`) accessors for SH-1..3.
+  - Strictly create-only `--out` (refuses existing file/dir with `E_OUTPUT_EXISTS`, exit `2`) and passes round-trip `splatgate check <new.glb>` cleanly with exit `0`.
+  - Supports `--format text|json|markdown` with automatic `<USER_HOME>` and `<REDACTED_SECRET>` redaction.
+- **`splatgate hybrid-budget <splat-asset> --pbr <model.glb>` (offline joint Splat + PBR WebGPU budget & scale parity gate)**: pairs a `.ply`, `.spz`, or `KHR_gaussian_splatting` `.glb`/`.gltf` splat cloud with a companion traditional PBR `.glb` using pure stdlib:
+  - Decodes PBR `.glb` mesh buffer footprints, full scene-graph world-space AABBs (honoring node `matrix`, `translation`, `rotation`, and `scale`), and embedded PNG (`IHDR`), JPEG (`SOF`), KTX2, and WebP texture headers for RGBA8 + 1.33× mipmap GPU VRAM estimation.
+  - **Built-in hybrid profiles**: `mobile-webgpu-128m` (default: `128 MiB` storage buffer / `256 MiB` total VRAM / `25x` scale ratio), `mobile-webgpu-256m` (`256 MiB` / `512 MiB`), and `desktop-webgpu` (`1024 MiB` / `2048 MiB`), with explicit `--max-storage-buffer-mib`, `--max-total-vram-mib`, and `--max-scale-ratio` overrides.
+  - **New deterministic `SG3xx` rule family**:
+    - `SG301` (`hybrid-vram-storage-budget`): enforces WebGPU `maxStorageBufferBindingSize` on splat GPU storage buffers (base + SH + radix-sort scratch) AND combined `splat + pbr_mesh + pbr_textures` total VRAM budget.
+    - `SG302` (`hybrid-scale-frame-parity`): compares physical AABB diagonals and world-origin centers between Splat and companion PBR `.glb`, flagging `100x` cm-vs-m and `1000x` mm-vs-m scale explosions plus extreme coordinate-frame origin displacement.
+    - `SG303` (`missing-glb-position-bounds`): catches `.glb`/`.gltf` `KHR_gaussian_splatting` primitives missing required `POSITION` accessor `min`/`max` bounds.
+  - Supports `--format text|json|markdown|html` and create-only `--out <new-dir>` emitting `report.json`, `report.md`, zero-script CSP-hardened `report.html`, and `hybrid-budget-card.svg`.
+- **Synthetic `v0.3.0` fixtures, offline demo, visual assets, and tests**: added `examples/hero-splat-raw.ply`, `examples/prop-1000x.glb`, `examples/prop-aligned.glb`, `examples/run_v03_demo.py`, `docs/assets/hybrid-pack-demo-transcript.txt`, 15-second `docs/assets/hybrid-pack-demo.gif`, `docs/assets/hybrid-pack-demo.svg`, and comprehensive `tests/test_v030_features.py` (37 total unit tests).
+
+### Changed
+- Shared atomic binary create-only helper (`write_create_only_bytes`) consolidated into `src/splatgate/safety.py` and reused across `strip`, `pack-glb`, and report writers.
+- `parsers/gltf.py` now records `missing_position_bounds_count` and `missing_position_bounds_locations` in `ParsedAsset.metadata` while preserving 100% backward compatibility with `check`, `estimate-savings`, and `strip`.
+- Version bumped to `0.3.0` across `pyproject.toml`, `splatgate.__version__`, and CI runs both `examples/run_demo.py` and `examples/run_v03_demo.py`.
+
 ## [v0.2.0] - 2026-12-20
 
 ### Added

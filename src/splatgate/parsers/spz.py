@@ -6,6 +6,7 @@ import math
 import struct
 from typing import Any
 
+from splatgate import __version__
 from splatgate.contracts import BudgetProfile
 from splatgate.errors import UnableError
 from splatgate.models import (
@@ -188,7 +189,7 @@ def decode_spz_into_accumulator(
         zstd_backend = _detect_zstd_backend()
         backend_note = (
             f"ZSTD codec `{zstd_backend}` detected, but SPZ v4 per-stream attribute decoding is not yet "
-            "enabled in splatgate 0.2.0"
+            f"enabled in splatgate {__version__}"
             if zstd_backend
             else "full SPZ v4 ZSTD stream decoding requires Python 3.14+ (`compression.zstd`) or optional `zstandard`"
         )
@@ -399,7 +400,7 @@ def parse_spz_bytes(
         zstd_backend = _detect_zstd_backend()
         backend_note = (
             f"ZSTD codec `{zstd_backend}` detected, but SPZ v4 per-stream attribute decoding is not yet "
-            "enabled in splatgate 0.2.0"
+            f"enabled in splatgate {__version__}"
             if zstd_backend
             else "full SPZ v4 ZSTD stream decoding requires Python 3.14+ (`compression.zstd`) or optional `zstandard`"
         )

@@ -22,5 +22,7 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -B -m unittest discover -s tests -v
-      - name: Run offline CLI demo
-        run: python -B examples/run_demo.py
+      - name: Run offline CLI demos
+        run: |
+          python -B examples/run_demo.py
+          python -B examples/run_v03_demo.py

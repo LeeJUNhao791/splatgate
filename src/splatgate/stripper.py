@@ -30,6 +30,7 @@ from splatgate.safety import (
     read_bytes_bounded,
     redact_data,
     reject_path_traversal,
+    write_create_only_bytes,
 )
 from splatgate.vram import format_bytes
 
@@ -72,48 +73,8 @@ def _select_retained_columns(
 
 
 def _write_create_only_bytes(path: Path, payload: bytes) -> Path:
-    """Atomically create a brand-new binary file; refuses traversal, symlinks, or existing paths."""
-    check_not_symlink(path, label="output PLY")
-    check_safe_parent(path, label="output PLY")
-    if os.path.lexists(path):
-        raise UnableError(
-            "E_OUTPUT_EXISTS",
-            f"Refusing to overwrite existing output file: {format_display_path(path)}",
-        )
-    if not path.parent.exists():
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-        except OSError as exc:
-            raise UnableError(
-                "E_OUTPUT_CREATE_FAILED",
-                f"Failed to create parent directory {format_display_path(path.parent)}: {exc}",
-            ) from exc
-
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    if hasattr(os, "O_BINARY"):
-        flags |= os.O_BINARY
-    try:
-        fd = os.open(str(path), flags, 0o644)
-    except FileExistsError as exc:
-        raise UnableError(
-            "E_OUTPUT_EXISTS",
-            f"Refusing to overwrite existing output file: {format_display_path(path)}",
-        ) from exc
-    except OSError as exc:
-        raise UnableError(
-            "E_OUTPUT_WRITE_FAILED",
-            f"Failed to create output file {format_display_path(path)}: {exc}",
-        ) from exc
-
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(payload)
-    except OSError as exc:
-        raise UnableError(
-            "E_OUTPUT_WRITE_FAILED",
-            f"Failed to write output file {format_display_path(path)}: {exc}",
-        ) from exc
-    return path
+    """Atomically create a brand-new binary PLY file; refuses traversal, symlinks, or existing paths."""
+    return write_create_only_bytes(path, payload, label="output PLY")
 
 
 def strip_ply_file(

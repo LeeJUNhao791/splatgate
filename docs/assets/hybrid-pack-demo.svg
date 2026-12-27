@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-label="splatgate v0.3.0 pack-glb and hybrid-budget overview">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#111933"/>
+    </linearGradient>
+    <linearGradient id="accentGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="accentRed" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="440" rx="16" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="957" height="437" rx="15" fill="none" stroke="#253252" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="36" y="48" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">splatgate</text>
+  <rect x="178" y="27" width="268" height="26" rx="13" fill="#1e293b" stroke="#334155"/>
+  <text x="312" y="44" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">v0.3.0 pack-glb + hybrid-budget</text>
+  <text x="36" y="76" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14">Pack .ply into KHR_gaussian_splatting .glb and gate joint Splat + PBR WebGPU VRAM &amp; physical scale parity offline</text>
+
+  <!-- Left Panel: pack-glb + hybrid-budget FAIL -->
+  <rect x="36" y="102" width="420" height="248" rx="12" fill="#0f172a" stroke="#7f1d1d" stroke-width="1.5"/>
+  <rect x="52" y="118" width="268" height="24" rx="6" fill="#450a0a"/>
+  <text x="186" y="134" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">HYBRID SPLAT + 1000x PBR GLB</text>
+  <text x="52" y="170" fill="#f87171" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700">FAIL (exit 1)</text>
+  <rect x="276" y="146" width="164" height="28" rx="8" fill="#7f1d1d"/>
+  <text x="358" y="165" text-anchor="middle" fill="#fee2e2" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">SG301, SG302, SG303</text>
+  <text x="52" y="192" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="12">hybrid-budget (3.46 ms) | mobile-webgpu-128m</text>
+
+  <rect x="52" y="210" width="388" height="12" rx="6" fill="#1e293b"/>
+  <rect x="52" y="210" width="388" height="12" rx="6" fill="url(#accentRed)"/>
+
+  <text x="52" y="248" fill="#fca5a5" font-family="ui-monospace, Consolas, monospace" font-size="12">SG301: Storage buffer (128 MiB) &amp; hybrid VRAM cap</text>
+  <text x="52" y="272" fill="#fde68a" font-family="ui-monospace, Consolas, monospace" font-size="12">SG302: PBR diag 2944.5m vs splat 2.93m (1005x!)</text>
+  <text x="52" y="296" fill="#fca5a5" font-family="ui-monospace, Consolas, monospace" font-size="12">SG303: Missing POSITION min/max bounds on .glb</text>
+  <text x="52" y="320" fill="#fde68a" font-family="ui-monospace, Consolas, monospace" font-size="12">PBR PNG 1024x1024 decoded -&gt; 5.33 MiB GPU VRAM</text>
+
+  <!-- Center Arrow -->
+  <polygon points="468,214 494,226 468,238" fill="#38bdf8"/>
+
+  <!-- Right Panel: pack-glb + Aligned Hybrid PASS -->
+  <rect x="504" y="102" width="420" height="248" rx="12" fill="#0f172a" stroke="#134e4a" stroke-width="1.5"/>
+  <rect x="520" y="118" width="276" height="24" rx="6" fill="#064e3b"/>
+  <text x="658" y="134" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">PACK-GLB + ALIGNED HYBRID</text>
+  <text x="520" y="170" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700">PASS (exit 0)</text>
+  <rect x="772" y="146" width="136" height="28" rx="8" fill="#065f46"/>
+  <text x="840" y="165" text-anchor="middle" fill="#ecfdf5" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">0 findings</text>
+  <text x="520" y="192" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="12">pack 3.41 ms | check 20.66 ms | hybrid 2.94 ms</text>
+
+  <rect x="520" y="210" width="388" height="12" rx="6" fill="#1e293b"/>
+  <rect x="520" y="210" width="194" height="12" rx="6" fill="url(#accentBlue)"/>
+  <rect x="714" y="210" width="194" height="12" rx="6" fill="url(#accentGreen)"/>
+
+  <text x="520" y="248" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="12">pack-glb: 38.40 KiB -&gt; 9.90 KiB (-74.2%), SH-3-&gt;SH-0</text>
+  <text x="520" y="272" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="12">Dropped 4 bad splats, 2 quats unit-norm + AABB</text>
+  <text x="520" y="296" fill="#6ee7b7" font-family="ui-monospace, Consolas, monospace" font-size="12">Hybrid VRAM: 1.41 MiB / 256 MiB | ratio 1.69x</text>
+  <text x="520" y="320" fill="#6ee7b7" font-family="ui-monospace, Consolas, monospace" font-size="12">Round-trip check PASS + CSP HTML / hybrid SVG card</text>
+
+  <!-- Footer Metrics Strip -->
+  <rect x="36" y="370" width="888" height="46" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <text x="56" y="398" fill="#38bdf8" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">Python 3.11+ stdlib only</text>
+  <text x="242" y="398" fill="#64748b" font-family="ui-monospace, Consolas, monospace" font-size="12">|</text>
+  <text x="260" y="398" fill="#e2e8f0" font-family="ui-monospace, Consolas, monospace" font-size="12">KHR_gaussian_splatting GLB</text>
+  <text x="470" y="398" fill="#64748b" font-family="ui-monospace, Consolas, monospace" font-size="12">|</text>
+  <text x="488" y="398" fill="#e2e8f0" font-family="ui-monospace, Consolas, monospace" font-size="12">SG301-SG303 hybrid gate</text>
+  <text x="688" y="398" fill="#64748b" font-family="ui-monospace, Consolas, monospace" font-size="12">|</text>
+  <text x="706" y="398" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">Exit codes: 0 / 1 / 2</text>
+</svg>

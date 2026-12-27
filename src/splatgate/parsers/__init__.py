@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from splatgate import __version__
 from splatgate.contracts import BudgetProfile
 from splatgate.errors import UnableError
 from splatgate.models import ParsedAsset
@@ -15,8 +16,8 @@ from splatgate.safety import DEFAULT_MAX_FILE_BYTES, format_display_path, read_b
 SUPPORTED_EXTENSIONS: tuple[str, ...] = (".ply", ".spz", ".glb", ".gltf")
 _KNOWN_UNSUPPORTED_HINTS: dict[str, str] = {
     ".splat": "Raw headerless antimatter15 `.splat` (32 B/splat) has no magic header; convert to `.ply`, `.spz`, or KHR_gaussian_splatting `.glb` to audit safely without false parses.",
-    ".ksplat": "GaussianSplats3D `.ksplat` is not parsed directly in splatgate 0.2.0; export or convert to `.ply`, `.spz`, or KHR_gaussian_splatting `.glb`.",
-    ".sog": "PlayCanvas `.sog` (Spatially Ordered Gaussians) is not parsed directly in splatgate 0.2.0; export or convert to `.ply`, `.spz`, or KHR_gaussian_splatting `.glb`.",
+    ".ksplat": f"GaussianSplats3D `.ksplat` is not parsed directly in splatgate {__version__}; export or convert to `.ply`, `.spz`, or KHR_gaussian_splatting `.glb`.",
+    ".sog": f"PlayCanvas `.sog` (Spatially Ordered Gaussians) is not parsed directly in splatgate {__version__}; export or convert to `.ply`, `.spz`, or KHR_gaussian_splatting `.glb`.",
 }
 
 
