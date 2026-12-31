@@ -26,3 +26,4 @@ jobs:
         run: |
           python -B examples/run_demo.py
           python -B examples/run_v03_demo.py
+          python -B examples/run_v04_demo.py

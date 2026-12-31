@@ -2,6 +2,22 @@
 
 All notable changes to `splatgate` are documented in this file.
 
+## [0.4.0] - 2026-12-30
+
+### Added
+- **`splatgate stream-lod <manifest-or-dir>` (offline 3DGS / `KHR_gaussian_splatting` Multi-Chunk Streaming LOD Pyramid & WebGPU Concurrent Storage-Buffer Gate)**: pure Python 3.11+ stdlib (`json`, `struct`, `statistics`, `math`), strictly read-only on inputs, create-only on `--out`, with zero third-party runtime dependencies:
+  - **Dual manifest schema support & directory auto-discovery**: accepts a manifest JSON path or a directory containing `tileset.json` or `stream-manifest.json`. Seamlessly parses **3D Tiles hierarchical trees** (`root` with `geometricError`, `boundingVolume` `box` [12 floats], `sphere` [4 floats], or `aabb`, optional 4×4 `transform`, `refine` `REPLACE`/`ADD`, `content.uri`, `children`) and **Tiered LOD / Chunk manifests** (`levels` or `chunks` with `id`, `lod`/`level`, `uri`, `geometric_error`, `aabb`/`bounding_box`, `active_group`/`frustum_group`, `max_active_chunks`, and `concurrent_views`).
+  - **Fail-closed URI & filesystem safety**: resolves relative chunk `uri`s strictly within the manifest base directory, failing closed (`exit 2`) on `..` / `%2e%2e` path traversal, absolute/UNC/drive-letter/remote URIs, POSIX symlinks / Windows reparse points, missing/corrupt files, empty manifests, or oversized manifests/chunks.
+  - **New deterministic `SG4xx` rule family**:
+    - `SG401` (`entry-chunk-bloat-or-skew`): gates coarse/entry first-paint LOD chunks against `--max-entry-mb` (`8.0 MiB` on `mobile-webgpu-128m`, `16.0 MiB` on `desktop-webgpu-256m`) and `--max-entry-splats` (`300,000` mobile / `750,000` desktop), and flags intra-tier fat-tail chunk skew when a tier with `>= 2` chunks has `max_chunk_bytes > 3.0 * median_chunk_bytes` (`> 2 MiB`) or `max_chunk_splats > 3.0 * median_chunk_splats` (`> 50,000` splats).
+    - `SG402` (`lod-hierarchy-bounds-or-sh-waste`): catches parent-to-child LOD splat-count inversions, `child.geometricError >= parent.geometricError` inversions, spatial `boundingVolume` escapes beyond `--bounds-epsilon` (default `0.05 m`, across chunk-to-self and child-to-parent bounds, plus non-finite `NaN`/`Inf` coordinates), and far-LOD Spherical Harmonics waste (`sh_degree >= 2` on non-finest coarse/intermediate LOD chunks).
+    - `SG403` (`concurrent-webgpu-storage-vram-overrun`): evaluates worst-case concurrent active chunk views (`concurrent_views`, `frustum_groups`, or top `--max-active-chunks` / all finest leaf chunks) against WebGPU `maxStorageBuffersPerShaderStage` (`--max-storage-buffers`, default `8`; auto `1` binding for `SH-0`, `2` for `SH>=1`, or `--buffers-per-chunk`), single-chunk `maxStorageBufferBindingSize` (`128 MiB` mobile / `256 MiB` desktop), and total concurrent active WebGPU VRAM (`base + higher-order SH + global depth radix-sort scratch` vs `--vram-budget-mb`, `128 MiB` mobile / `256 MiB` desktop).
+  - **Reports & visual pyramid card**: supports `--format text|json|markdown|html` and create-only `--out <new-dir>` emitting `report.json`, `report.md`, zero-script CSP-hardened `report.html` (`script-src 'none'`), and pure-SVG `stream-lod-card.svg` with `<USER_HOME>` and `<REDACTED_SECRET>` redaction.
+- **Pure-stdlib `v0.4.0` synthetic streaming demo, GIF89a terminal renderer, visual assets, and tests**: added `examples/run_v04_demo.py` (with a 100% pure Python stdlib GIF89a LZW + 8×14 bitmap monospace renderer), `examples/stream-ready-tileset.json`, `examples/stream-broken-tileset.json`, `docs/assets/stream-lod-demo.gif`, `docs/assets/stream-lod-demo.svg`, `docs/assets/stream-lod-demo-transcript.txt`, and `tests/test_stream_lod.py`.
+
+### Changed
+- Version bumped to `0.4.0` across `pyproject.toml`, `splatgate.__version__`, bilingual READMEs, and CI (`examples/run_v04_demo.py` added alongside `run_demo.py` and `run_v03_demo.py`).
+
 ## [v0.3.0] - 2026-12-27
 
 ### Added

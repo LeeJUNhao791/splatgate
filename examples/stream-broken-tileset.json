@@ -1,0 +1,48 @@
+{
+  "asset": {
+    "version": "1.1",
+    "generator": "splatgate-synthetic-fixture"
+  },
+  "geometricError": 8.0,
+  "root": {
+    "id": "lod0_bloated_sh3",
+    "geometricError": 2.0,
+    "refine": "REPLACE",
+    "boundingVolume": {
+      "box": [0.0, 0.5, 0.0, 0.4, 0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.4]
+    },
+    "content": {
+      "uri": "hero-splat-raw.ply"
+    },
+    "children": [
+      {
+        "id": "lod1_leaf_0",
+        "geometricError": 4.0,
+        "boundingVolume": {
+          "box": [0.0, 0.5, 0.0, 0.4, 0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.4]
+        },
+        "content": { "uri": "mixed-misuse.glb" }
+      },
+      {
+        "id": "lod1_leaf_1",
+        "geometricError": 1.0,
+        "content": { "uri": "mixed-misuse.glb" }
+      },
+      {
+        "id": "lod1_leaf_2",
+        "geometricError": 1.0,
+        "content": { "uri": "mixed-misuse.glb" }
+      },
+      {
+        "id": "lod1_leaf_3",
+        "geometricError": 1.0,
+        "content": { "uri": "mixed-misuse.glb" }
+      },
+      {
+        "id": "lod1_leaf_4",
+        "geometricError": 1.0,
+        "content": { "uri": "mixed-misuse.glb" }
+      }
+    ]
+  }
+}

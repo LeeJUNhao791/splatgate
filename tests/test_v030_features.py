@@ -159,11 +159,12 @@ def _make_pbr_glb(
 
 
 class TestV030Features(unittest.TestCase):
-    def test_version_is_030(self) -> None:
-        self.assertEqual(__version__, "0.3.0")
+    def test_version_is_at_least_030(self) -> None:
+        parts = tuple(int(p) for p in __version__.split(".")[:3])
+        self.assertGreaterEqual(parts, (0, 3, 0))
         rc, out, _ = _run_cli(["--version"])
         self.assertEqual(rc, 0)
-        self.assertEqual(out.strip(), "splatgate 0.3.0")
+        self.assertEqual(out.strip(), f"splatgate {__version__}")
 
     def test_pack_glb_structure_alignment_schema_and_round_trip_check(self) -> None:
         with tempfile.TemporaryDirectory() as td:

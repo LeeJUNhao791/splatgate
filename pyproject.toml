@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splatgate"
-version = "0.3.0"
-description = "Audit .ply, .spz, and KHR_gaussian_splatting glTFs, pack .ply into KHR_gaussian_splatting .glb, and enforce joint Splat + PBR hybrid WebGPU budgets offline."
+version = "0.4.0"
+description = "Audit .ply, .spz, and KHR_gaussian_splatting glTFs, pack .ply into KHR_gaussian_splatting .glb, and gate hybrid Splat + PBR & multi-chunk streaming LOD WebGPU budgets offline."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

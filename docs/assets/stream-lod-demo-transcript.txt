@@ -1,0 +1,20 @@
+=== splatgate v0.4.0 offline multi-chunk stream-lod & WebGPU StorageBuffer demo ===
+
+[1/4] stream-lod <tmp>/broken-city --profile mobile-webgpu-128m --max-entry-mb 0.04 --vram-budget-mb 0.10 --out <new-dir> (123.71 ms)
+      Result          : FAIL (exit 1) | schema=tileset_3dtiles | rules={"SG401": 1, "SG402": 1, "SG403": 1}
+      - SG401 [HIGH] — First-paint entry bloat / fat-tail streaming skew: entry LOD payload 0.06 MiB (56.75 KiB) exceeds first-paint budget 0.04 MiB.
+      - SG402 [HIGH] — LOD pyramid hierarchy / spatial bounds / far-LOD SH violation: LOD splat inversion (lod0_entry.children(5) has 200 splats < coarse lod0_entry 240 splats); geometricError inversion (`lod1_leaf_0` 6 >= `lod0_entry` 4); chunk `lod0_entry` escapes self(box) boundingVolume by 1.000m (> eps 0.050m); chunk `lod1_leaf_3` escapes self(box) boundingVolume by 0.146m (> eps 0.050m); chunk `lod1_leaf_3` escapes parent:lod0_entry(box) boundingVolume by 0.146m (> eps 0.050m); chunk `lod1_leaf_4` escapes self(box) boundingVolume by 0.246m (> eps 0.050m); chunk `lod1_leaf_4` escapes parent:lod0_entry(box) boundingVolume by 0.246m (> eps 0.050m); 1 non-finest far-LOD chunk(s) carry SH >= 2 (lod0_entry(SH-3), wasting 42.19 KiB GPU SH buffer).
+      - SG403 [HIGH] — Concurrent WebGPU StorageBuffer / VRAM overrun: concurrent view `all_finest_leaves` binds 10 StorageBuffers across 5 active chunks > WebGPU stage limit 8 (`maxStorageBuffersPerShaderStage`); concurrent active WebGPU VRAM 0.10 MiB (104.62 KiB: base 12.50 KiB + SH 18.75 KiB + radix-sort scratch 73.38 KiB) exceeds `mobile-webgpu-128m` budget 0.10 MiB.
+      Reports written : report.json, report.md, report.html, stream-lod-card.svg (create-only, zero-script CSP HTML)
+
+[2/4] stream-lod <tmp>/skew-tiered --profile mobile-webgpu-128m (222.75 ms)
+      Result          : FAIL (exit 1) | schema=tiered_chunks | rules={"SG401": 1}
+      - SG401 [MEDIUM] — First-paint entry bloat / fat-tail streaming skew: tier 1 fat-tail chunk skew on `lod1_fat_center` (max 2.78 MiB = 127.97x median 22.23 KiB (>3.0x & >2 MiB); max 52,000 splats = 130.00x median 400 (>3.0x & >50k)).
+
+[3/4] stream-lod <tmp>/ready-city --profile mobile-webgpu-128m (121.21 ms)
+      Result          : PASS (exit 0) | 3 tiers, 7 chunks (1,248 total splats) | entry=1001 B (128 splats, SH-0) | active_view=4 chunks (800 splats) | storage_buffers=8/8 | concurrent_vram=179.62 KiB/128.0 MiB | findings=0
+
+[4/4] stream-lod examples/stream-ready-tileset.json --profile mobile-webgpu-128m (13.96 ms)
+      Result          : PASS (exit 0) | chunks=5 | storage_buffers=4/8 | concurrent_vram=176.00 KiB/128.0 MiB | findings=0
+
+Total offline v0.4.0 stream-lod pipeline time: 481.63 ms (synthetic offline multi-chunk pyramids, zero network calls, zero third-party runtime deps)

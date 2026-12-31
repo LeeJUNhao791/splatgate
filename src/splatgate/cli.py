@@ -21,6 +21,13 @@ from splatgate.hybrid import (
 from splatgate.packer import pack_ply_to_glb, render_pack_glb_markdown
 from splatgate.reporter import write_report_bundle
 from splatgate.safety import DEFAULT_MAX_FILE_BYTES, redact_data, redact_text
+from splatgate.stream_lod import (
+    STREAM_LOD_PROFILES,
+    audit_stream_lod,
+    render_stream_lod_html,
+    render_stream_lod_markdown,
+    write_stream_lod_report_bundle,
+)
 from splatgate.stripper import strip_ply_file
 from splatgate.vram import estimate_savings_file, format_bytes
 
@@ -37,7 +44,8 @@ def _build_parser() -> _StrictArgumentParser:
         prog="splatgate",
         description=(
             "Audit .ply, .spz (v1-v3 + v4 header/TOC), and KHR_gaussian_splatting glTFs, strip .ply files, "
-            "pack .ply into KHR_gaussian_splatting .glb, and enforce joint Splat + PBR hybrid WebGPU budgets."
+            "pack .ply into KHR_gaussian_splatting .glb, enforce joint Splat + PBR hybrid WebGPU budgets, "
+            "and gate multi-chunk 3DGS streaming LOD pyramids & WebGPU StorageBuffer limits."
         ),
     )
     parser.add_argument("--version", action="version", version=f"splatgate {__version__}")
@@ -282,6 +290,84 @@ def _build_parser() -> _StrictArgumentParser:
         help=f"Maximum allowed input file size in bytes (default: {DEFAULT_MAX_FILE_BYTES}).",
     )
 
+    # 6. stream-lod
+    p_stream = sub.add_parser(
+        "stream-lod",
+        help=(
+            "Read-only multi-chunk 3DGS / KHR_gaussian_splatting streaming LOD pyramid & "
+            "concurrent WebGPU StorageBuffer/VRAM gate (SG401-SG403)."
+        ),
+    )
+    p_stream.add_argument(
+        "manifest_or_dir",
+        help="Path to a streaming LOD JSON manifest (tileset.json / stream-manifest.json) or directory containing one.",
+    )
+    p_stream.add_argument(
+        "--profile",
+        choices=tuple(STREAM_LOD_PROFILES.keys()),
+        default="mobile-webgpu-128m",
+        help="Built-in WebGPU streaming LOD budget profile (default: mobile-webgpu-128m).",
+    )
+    p_stream.add_argument(
+        "--max-storage-buffers",
+        type=int,
+        default=8,
+        help="WebGPU maxStorageBuffersPerShaderStage cap for concurrent active chunks (default: 8).",
+    )
+    p_stream.add_argument(
+        "--buffers-per-chunk",
+        type=int,
+        default=None,
+        help="Override StorageBuffer bindings per active chunk (default: auto 1 for SH-0, 2 for SH>=1, or manifest count).",
+    )
+    p_stream.add_argument(
+        "--max-active-chunks",
+        type=int,
+        default=None,
+        help="Override worst-case simultaneously active leaf chunk count when concurrent_views is not specified.",
+    )
+    p_stream.add_argument(
+        "--max-entry-mb",
+        type=float,
+        default=None,
+        help="Override first-paint entry LOD payload budget in MiB (default: 8.0 mobile / 16.0 desktop).",
+    )
+    p_stream.add_argument(
+        "--max-entry-splats",
+        type=int,
+        default=None,
+        help="Override first-paint entry LOD splat count cap (default: 300,000 mobile / 750,000 desktop).",
+    )
+    p_stream.add_argument(
+        "--vram-budget-mb",
+        type=float,
+        default=None,
+        help="Override concurrent active WebGPU VRAM budget in MiB (default: 128.0 mobile / 256.0 desktop).",
+    )
+    p_stream.add_argument(
+        "--bounds-epsilon",
+        type=float,
+        default=0.05,
+        help="Spatial bounding-volume escape tolerance in meters for SG402 (default: 0.05).",
+    )
+    p_stream.add_argument(
+        "--format",
+        choices=("text", "json", "markdown", "html"),
+        default="text",
+        help="Output format on stdout (default: text).",
+    )
+    p_stream.add_argument(
+        "--out",
+        default=None,
+        help="Create-only directory for report.json, report.md, zero-script CSP report.html, and stream-lod-card.svg.",
+    )
+    p_stream.add_argument(
+        "--max-file-bytes",
+        type=int,
+        default=DEFAULT_MAX_FILE_BYTES,
+        help=f"Maximum allowed chunk/manifest file size in bytes (default: {DEFAULT_MAX_FILE_BYTES}).",
+    )
+
     return parser
 
 
@@ -448,6 +534,42 @@ def _print_hybrid_text(report: dict[str, Any], written_files: dict[str, str] | N
     sys.stdout.write(redact_text("\n".join(lines) + "\n", scrub_secret_tokens=True))
 
 
+def _print_stream_lod_text(report: dict[str, Any], written_files: dict[str, str] | None) -> None:
+    man = report["manifest"]
+    ent = report["entry"]
+    con = report["concurrent"]
+    prof = report["profile"]
+    summary = report["summary"]
+    tag = "PASS" if report["exit_code"] == 0 else "FAIL"
+
+    lines = [
+        (
+            f"[{tag}] splatgate stream-lod ({report['elapsed_ms']} ms) | "
+            f"profile={prof['name']} | manifest={man['path']} ({man['schema']}, "
+            f"{man['tier_count']} tiers, {man['chunk_count']} chunks, {man['total_scene_splats']:,} splats) | "
+            f"hits={summary['finding_count']} (exit {report['exit_code']})"
+        ),
+        (
+            f"  [ENTRY]  chunks={ent['chunk_count']} | payload={ent['payload_human']}/{prof['max_entry_mb']:.1f} MiB | "
+            f"splats={ent['splats']:,}/{prof['max_entry_splats']:,}"
+        ),
+        (
+            f"  [WEBGPU] view={con['view_name']} ({con['active_chunk_count']} chunks, {con['active_splats']:,} splats) | "
+            f"storage_buffers={con['concurrent_storage_buffers']}/{prof['max_storage_buffers']} | "
+            f"concurrent_vram={con['total_concurrent_vram_human']}/{prof['vram_budget_mb']:.1f} MiB "
+            f"(base {format_bytes(con['base_splat_buffer_bytes'])} + SH {format_bytes(con['sh_rest_buffer_bytes'])} "
+            f"+ sort {format_bytes(con['radix_sort_scratch_bytes'])})"
+        ),
+    ]
+    for item in report.get("findings", []):
+        lines.append(f"  - {item['rule_id']} [{item['severity'].upper()}] ({item['rule_name']}) — {item['message']}")
+        lines.append(f"      detail: {item['detail']}")
+        lines.append(f"      fix   : {item['remediation']}")
+    if written_files:
+        lines.append(f"  [REPORT] Create-only reports written: {', '.join(written_files.values())}")
+    sys.stdout.write(redact_text("\n".join(lines) + "\n", scrub_secret_tokens=True))
+
+
 def _cmd_check(args: argparse.Namespace) -> int:
     report = audit_asset(
         args.asset_path,
@@ -547,6 +669,35 @@ def _cmd_hybrid_budget(args: argparse.Namespace) -> int:
     return int(report["exit_code"])
 
 
+def _cmd_stream_lod(args: argparse.Namespace) -> int:
+    report = audit_stream_lod(
+        args.manifest_or_dir,
+        profile=args.profile,
+        max_storage_buffers=args.max_storage_buffers,
+        buffers_per_chunk=args.buffers_per_chunk,
+        max_active_chunks=args.max_active_chunks,
+        max_entry_mb=args.max_entry_mb,
+        max_entry_splats=args.max_entry_splats,
+        vram_budget_mb=args.vram_budget_mb,
+        bounds_epsilon=args.bounds_epsilon,
+        max_file_bytes=args.max_file_bytes,
+    )
+    written_files: dict[str, str] | None = None
+    if args.out is not None:
+        written_files = write_stream_lod_report_bundle(report, args.out)
+        report["written_reports"] = written_files
+
+    if args.format == "json":
+        _print_json(report)
+    elif args.format == "markdown":
+        sys.stdout.write(render_stream_lod_markdown(report))
+    elif args.format == "html":
+        sys.stdout.write(render_stream_lod_html(report))
+    else:
+        _print_stream_lod_text(report, written_files)
+    return int(report["exit_code"])
+
+
 def _wants_json(arg_list: list[str]) -> bool:
     for idx, tok in enumerate(arg_list):
         if tok == "--format=json":
@@ -574,6 +725,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_pack_glb(args)
         if args.command == "hybrid-budget":
             return _cmd_hybrid_budget(args)
+        if args.command == "stream-lod":
+            return _cmd_stream_lod(args)
         raise UnableError("E_UNKNOWN_COMMAND", f"Unknown command: {args.command}")
     except SplatgateError as exc:
         err_payload = {

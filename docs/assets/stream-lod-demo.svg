@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-label="splatgate v0.4.0 stream-lod multi-chunk pyramid and WebGPU StorageBuffer gate overview">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1020"/>
+      <stop offset="100%" stop-color="#111933"/>
+    </linearGradient>
+    <linearGradient id="accentGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="accentRed" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="440" rx="16" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="957" height="437" rx="15" fill="none" stroke="#253252" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="36" y="48" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">splatgate</text>
+  <rect x="178" y="27" width="304" height="26" rx="13" fill="#1e293b" stroke="#334155"/>
+  <text x="330" y="44" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">v0.4.0 stream-lod (SG401-SG403)</text>
+  <text x="36" y="76" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14">Gate multi-chunk 3DGS / KHR_gaussian_splatting LOD pyramids, spatial bounds &amp; concurrent WebGPU StorageBuffers offline</text>
+
+  <!-- Left Panel: Broken Multi-Chunk Tileset FAIL -->
+  <rect x="36" y="102" width="420" height="248" rx="12" fill="#0f172a" stroke="#7f1d1d" stroke-width="1.5"/>
+  <rect x="52" y="118" width="276" height="24" rx="6" fill="#450a0a"/>
+  <text x="190" y="134" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">BROKEN MULTI-CHUNK LOD TILESET</text>
+  <text x="52" y="170" fill="#f87171" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700">FAIL (exit 1)</text>
+  <rect x="272" y="146" width="168" height="28" rx="8" fill="#7f1d1d"/>
+  <text x="356" y="165" text-anchor="middle" fill="#fee2e2" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">SG401, SG402, SG403</text>
+  <text x="52" y="192" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="12">stream-lod (123.71 ms) | mobile-webgpu-128m</text>
+
+  <rect x="52" y="210" width="388" height="12" rx="6" fill="#1e293b"/>
+  <rect x="52" y="210" width="388" height="12" rx="6" fill="url(#accentRed)"/>
+
+  <text x="52" y="246" fill="#fca5a5" font-family="ui-monospace, Consolas, monospace" font-size="12">SG401: Entry 56.75 KiB bloat + 52,000-pt (130x) skew</text>
+  <text x="52" y="270" fill="#fde68a" font-family="ui-monospace, Consolas, monospace" font-size="12">SG402: Child 200 &lt; parent 240 pts &amp; geomErr 6.0 &gt;= 4.0</text>
+  <text x="52" y="294" fill="#fca5a5" font-family="ui-monospace, Consolas, monospace" font-size="12">SG402: AABB escapes box by 0.99m + coarse SH-3 waste</text>
+  <text x="52" y="318" fill="#fde68a" font-family="ui-monospace, Consolas, monospace" font-size="12">SG403: 10/8 stage StorageBuffers &amp; VRAM overrun</text>
+
+  <!-- Center Arrow -->
+  <polygon points="468,214 494,226 468,238" fill="#38bdf8"/>
+
+  <!-- Right Panel: Stream-Ready 3-Tier Pyramid PASS -->
+  <rect x="504" y="102" width="420" height="248" rx="12" fill="#0f172a" stroke="#134e4a" stroke-width="1.5"/>
+  <rect x="520" y="118" width="286" height="24" rx="6" fill="#064e3b"/>
+  <text x="663" y="134" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">STREAM-READY 3-TIER LOD PYRAMID</text>
+  <text x="520" y="170" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="22" font-weight="700">PASS (exit 0)</text>
+  <rect x="772" y="146" width="136" height="28" rx="8" fill="#065f46"/>
+  <text x="840" y="165" text-anchor="middle" fill="#ecfdf5" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">0 findings</text>
+  <text x="520" y="192" fill="#94a3b8" font-family="ui-monospace, Consolas, monospace" font-size="12">3 tiers (7 chunks, 1,248 pts) | 121.21 ms</text>
+
+  <rect x="520" y="210" width="388" height="12" rx="6" fill="#1e293b"/>
+  <rect x="520" y="210" width="194" height="12" rx="6" fill="url(#accentBlue)"/>
+  <rect x="714" y="210" width="194" height="12" rx="6" fill="url(#accentGreen)"/>
+
+  <text x="520" y="246" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="12">Entry L0 (.spz SH-0): 1001 B / 8.0 MiB (128 pts)</text>
+  <text x="520" y="270" fill="#cbd5e1" font-family="ui-monospace, Consolas, monospace" font-size="12">Pyramid: L0 128 -&gt; L1 320 -&gt; L2 800 pts (SH-0 -&gt; SH-1)</text>
+  <text x="520" y="294" fill="#6ee7b7" font-family="ui-monospace, Consolas, monospace" font-size="12">WebGPU Stage: 8/8 StorageBuffers | 179.62 KiB / 128 MiB</text>
+  <text x="520" y="318" fill="#6ee7b7" font-family="ui-monospace, Consolas, monospace" font-size="12">Create-only JSON / MD / CSP HTML / stream-lod-card.svg</text>
+
+  <!-- Footer Metrics Strip -->
+  <rect x="36" y="370" width="888" height="46" rx="10" fill="#0f172a" stroke="#1e293b"/>
+  <text x="56" y="398" fill="#38bdf8" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">Python 3.11+ stdlib only</text>
+  <text x="242" y="398" fill="#64748b" font-family="ui-monospace, Consolas, monospace" font-size="12">|</text>
+  <text x="258" y="398" fill="#e2e8f0" font-family="ui-monospace, Consolas, monospace" font-size="12">3D Tiles &amp; Tiered Manifests</text>
+  <text x="480" y="398" fill="#64748b" font-family="ui-monospace, Consolas, monospace" font-size="12">|</text>
+  <text x="498" y="398" fill="#e2e8f0" font-family="ui-monospace, Consolas, monospace" font-size="12">SG401-SG403 WebGPU gate</text>
+  <text x="692" y="398" fill="#64748b" font-family="ui-monospace, Consolas, monospace" font-size="12">|</text>
+  <text x="708" y="398" fill="#34d399" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">Exit codes: 0 / 1 / 2</text>
+</svg>
